@@ -1,0 +1,510 @@
+{
+  "info": {
+    "name": "Topic 05 EAI Lab",
+    "description": "Local educational demo. First request resets synthetic data; later requests stop/restart the owned Hub process.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Reset demo data",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/reset",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"confirm\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Invalid student format",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"BAD\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Unknown student",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"SV999\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 P2P baseline",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"SV001\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state completed\", () => pm.expect(responseData.state).to.eql(\"completed\"));",
+              "pm.environment.set(\"p2p_event\", responseData.event.event_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Hub baseline",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"hub\",\n  \"student_id\": \"SV001\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state completed\", () => pm.expect(responseData.state).to.eql(\"completed\"));",
+              "pm.environment.set(\"hub_event\", responseData.event.event_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Reject duplicate business registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"SV001\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Add Notification to Academic routes",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"notification\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Academic owns change\", () => pm.expect(responseData.changed_component).to.eql(\"academic\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Add Notification to Hub routes",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"hub\",\n  \"notification\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Hub owns change\", () => pm.expect(responseData.changed_component).to.eql(\"hub\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 P2P with Notification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"SV002\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state completed\", () => pm.expect(responseData.state).to.eql(\"completed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Hub with Notification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"hub\",\n  \"student_id\": \"SV002\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state completed\", () => pm.expect(responseData.state).to.eql(\"completed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Stop real Hub process",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/services/hub/stop",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Hub request fails while stopped",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"hub\",\n  \"student_id\": \"SV003\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state failed\", () => pm.expect(responseData.state).to.eql(\"failed\"));",
+              "pm.environment.set(\"failed_event\", responseData.event.event_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 P2P still works while Hub stopped",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"p2p\",\n  \"student_id\": \"SV003\",\n  \"course_id\": \"INT105\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Business state completed\", () => pm.expect(responseData.state).to.eql(\"completed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Start Hub process",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/services/hub/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Retry failed event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/retry/{{failed_event}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Recovered\", () => pm.expect(responseData.state).to.eql(\"completed\"));",
+              "pm.test(\"Attempt 2\", () => pm.expect(responseData.attempt).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Retry again without duplicates",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{console}}/api/retry/{{failed_event}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"All duplicate acknowledgements\", () => pm.expect(responseData.deliveries.every(d => d.result === \"duplicate\")).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Observe final records and traces",
+      "request": {
+        "method": "GET",
+        "url": "{{console}}/api/state"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const responseData = pm.response.json();",
+              "pm.test(\"Finance has 6 unique rows\", () => pm.expect(responseData.records.finance.length).to.eql(6));",
+              "pm.test(\"P2P 3 configured edges\", () => pm.expect(responseData.topologies.p2p.edge_count).to.eql(3));",
+              "pm.test(\"Hub 4 configured edges\", () => pm.expect(responseData.topologies.hub.edge_count).to.eql(4));",
+              "pm.test(\"All services running\", () => pm.expect(responseData.services.every(s => s.status === \"running\")).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
